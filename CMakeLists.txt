@@ -21,9 +21,9 @@ find_package(robot4ws_msgs REQUIRED)
 find_package(rosidl_typesupport_cpp REQUIRED)
 find_package(rosidl_typesupport_introspection_cpp REQUIRED)
 
-find_package(gz-sim8 REQUIRED)
-find_package(gz-transport13 REQUIRED)
-find_package(gz-msgs10 REQUIRED)
+find_package(gz-sim REQUIRED)
+find_package(gz-transport REQUIRED)
+find_package(gz-msgs REQUIRED)
 find_package(yaml-cpp REQUIRED)
 
 # ----------------------------------------------------------------------------
@@ -43,32 +43,29 @@ add_library(JointsControllerPlugin SHARED
 add_library(JointsControllerPluginDynamixel SHARED
   src/JointsControllerPluginDynamixel.cc
 )
-set(COMMON_DEPENDENCIES
-  gz-sim8
-  ament_index_cpp
-)
 
-ament_target_dependencies(JointsControllerPlugin
-  ${COMMON_DEPENDENCIES}
-  gz-transport13
-  gz-msgs10
+set(COMMON_DEPENDENCIES
+  gz-sim::gz-sim
+  ament_index_cpp::ament_index_cpp
 )
 
 target_link_libraries(JointsControllerPlugin
-  yaml-cpp  # <--- Direct link to correct lib, yaml-cpp not handled correctly by ament_target_dependencies
-)
-
-ament_target_dependencies(JointsControllerPluginDynamixel
-  ${COMMON_DEPENDENCIES}
-  rclcpp
-  std_msgs
-  robot4ws_msgs
-  rosidl_typesupport_cpp
-  rosidl_typesupport_introspection_cpp
+  PRIVATE
+    ${COMMON_DEPENDENCIES}
+    gz-transport::gz-transport
+    gz-msgs::gz-msgs
+    yaml-cpp
 )
 
 target_link_libraries(JointsControllerPluginDynamixel
-  yaml-cpp  # <--- Direct link to correct lib, yaml-cpp not handled correctly by ament_target_dependencies
+  PRIVATE
+    ${COMMON_DEPENDENCIES}
+    rclcpp::rclcpp
+    ${std_msgs_TARGETS}
+    ${robot4ws_msgs_TARGETS}
+    ${rosidl_typesupport_cpp_TARGETS}
+    ${rosidl_typesupport_introspection_cpp_TARGETS}
+    yaml-cpp
 )
 
 # ----------------------------------------------------------------------------

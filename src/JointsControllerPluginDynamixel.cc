@@ -1,14 +1,20 @@
 #include "JointsControllerPluginDynamixel.hh"
 
-#include <gz/sim/components/JointPosition.hh>
-#include <gz/sim/components/JointVelocityCmd.hh>
-#include <gz/sim/Model.hh>
-#include <gz/sim/Util.hh>
-#include <gz/common/Profiler.hh>
-
-#include <yaml-cpp/yaml.h>
 
 using namespace my_namespace;
+
+JointsControllerPluginDynamixel::~JointsControllerPluginDynamixel()
+{
+    if (executor_)
+        executor_->cancel();
+
+    if (ros_thread_.joinable())
+        ros_thread_.join();
+
+    sub_.reset();
+    ros_node_.reset();
+    executor_.reset();
+}
 
 void JointsControllerPluginDynamixel::Configure(const gz::sim::Entity &entity,
                                         const std::shared_ptr<const sdf::Element> &sdf,
@@ -20,14 +26,29 @@ void JointsControllerPluginDynamixel::Configure(const gz::sim::Entity &entity,
   // Get sdf params
   topic_name_ = sdf->Get<std::string>("topic", "/cmd_vel_motors").first;
   std::string config_file = sdf->Get<std::string>("config_file", 
-    ament_index_cpp::get_package_share_directory("robot4ws_gazebo_plugins")+"config/joints_control_config.yaml").first;
+    (ament_index_cpp::get_package_share_path("robot4ws_gazebo_plugins") / "config/joints_control_config.yaml").string()
+  ).first;
 
   // Get config from yaml file
   LoadConfig(config_file, ecm);
 
   // get field indx in msg
-  auto ts = rosidl_typesupport_cpp::get_message_type_support_handle<robot4ws_msgs::msg::DynamixelParameters1>();
-  auto members = static_cast<const rosidl_typesupport_introspection_cpp::MessageMembers *>(ts->data);
+  auto ts = rosidl_typesupport_cpp::get_message_type_support_handle<
+    robot4ws_msgs::msg::DynamixelParameters1>();
+
+  auto introspection_ts = get_message_typesupport_handle(
+      ts,
+      rosidl_typesupport_introspection_cpp::typesupport_identifier);
+
+  if (!introspection_ts)
+  {
+    throw std::runtime_error("Could not get message introspection type support");
+  }
+
+  auto members =
+      static_cast<const rosidl_typesupport_introspection_cpp::MessageMembers *>(
+          introspection_ts->data);
+
   for (auto & [_, jc] : joint_configs_)
   {
     bool found = false;
@@ -55,8 +76,13 @@ void JointsControllerPluginDynamixel::Configure(const gz::sim::Entity &entity,
     topic_name_, 10,
     std::bind(&JointsControllerPluginDynamixel::RosCallback, this, std::placeholders::_1));
 
+  executor_ =
+    std::make_shared<rclcpp::executors::SingleThreadedExecutor>();
+
+  executor_->add_node(ros_node_);
+
   ros_thread_ = std::thread([this]() {
-    rclcpp::spin(ros_node_);
+      executor_->spin();
   });
 
   gzdbg << "[JointsControllerPluginDynamixel] Subscribed to [" << topic_name_ << "] topic" << std::endl;
@@ -112,8 +138,21 @@ void JointsControllerPluginDynamixel::PreUpdate(const gz::sim::UpdateInfo &info,
 
   const double dt = std::chrono::duration<double>(info.dt).count();
 
-  auto ts = rosidl_typesupport_cpp::get_message_type_support_handle<robot4ws_msgs::msg::DynamixelParameters1>();
-  auto members = static_cast<const rosidl_typesupport_introspection_cpp::MessageMembers *>(ts->data);
+  auto ts = rosidl_typesupport_cpp::get_message_type_support_handle<
+    robot4ws_msgs::msg::DynamixelParameters1>();
+
+  auto introspection_ts = get_message_typesupport_handle(
+      ts,
+      rosidl_typesupport_introspection_cpp::typesupport_identifier);
+
+  if (!introspection_ts)
+  {
+    throw std::runtime_error("Could not get message introspection type support");
+  }
+
+  auto members =
+      static_cast<const rosidl_typesupport_introspection_cpp::MessageMembers *>(
+          introspection_ts->data);
   const uint8_t * base_ptr = reinterpret_cast<const uint8_t *>(&last_msg_);
 
   for (auto &[name, jc] : joint_configs_)

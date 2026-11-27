@@ -1,20 +1,21 @@
 # robot4ws_gazebo_plugins
-The ***robot4ws_gazebo_plugins*** package implements a series of custom plugins for the ***Gazebo Sim Harmonic*** simulator.
+The ***robot4ws_gazebo_plugins*** package implements a series of custom plugins for the ***Gazebo Jetty*** simulator.
 
 Before launching gazebo, in order to make it find your plugins, run
 ```
-export GZ_SIM_SYSTEM_PLUGIN_PATH=path/to/your/workspace/install/robot4ws_gazebo_plugins/lib
+export GZ_SIM_SYSTEM_PLUGIN_PATH="${GZ_SIM_SYSTEM_PLUGIN_PATH}:$(ros2 pkg prefix robot4ws_gazebo_plugins)/lib"
 ```
-from the terminal, or add it to your ~/.bashrc file. 
+from the terminal, or add it to your ~/.bashrc file. The ros2 Archimede workspace needs to be sourced first (`$ source path/to/your/workspace/install/setup.bash`).
 
 
 ## Installation
 change <ros2_ws> with name of the ROS2 workspace
 ```
 cd ~/<ros2_ws>/src
-git clone -b ros2_humble https://github.com/unitsSpaceLab/robot4ws-gazebo-plugins.git
+git clone -b ros2_lyrical https://github.com/unitsSpaceLab/robot4ws-gazebo-plugins.git
 cd ..
-colcon build    # or: colcon build --packages-select robot4ws_gazebo_plugins
+colcon build --symlink-install
+# or: colcon build --symlink-install --packages-select robot4ws_gazebo_plugins
 ```
 
 
@@ -79,17 +80,17 @@ where:
 
 
 ### JointsControllerPluginDynamixel
-**NOT TESTED** (might be removed) - use ***JointsControllerPlugin***
-
 The ***JointsControllerPluginDynamixel*** does the same things as the *JointsControllerPlugin* plugin, but subscribes to a topic with ***robot4ws_msgs/msg/DynamixelParameters1*** messages (see the *robot4ws_msgs* package) instead of *actuator_msgs/msg/Actuators*.
 
-Since *robot4ws_msgs/msg/DynamixelParameters1* does not have a predefined associated gz.msg, this plugin starts its own a ros node for the subscription, instead of using the *ros_gz_bridge* like *JointsControllerPlugin*.
+Since *robot4ws_msgs/msg/DynamixelParameters1* does not have a predefined associated gz.msg, this plugin starts its own ros node for the subscription, instead of using the *ros_gz_bridge* like *JointsControllerPlugin*.
 
 **Usage**, **URDF fields** and **configuration file** are the same as the *JointsControllerPlugin* plugin, with the following exceptions:
-* plugin ***name*** and ***filename*** in URDF
+* plugin ***name*** and ***filename*** in the URDF
 * the ***msg_field*** field of the configuration *.yaml* configuration file is used, instead of the *msg_index* one, to map the joints with the corresponding *robot4ws_msgs/msg/DynamixelParameters1* message fields.
+
+### Terramechanics plugin
+The terramechanics plugin has been moved to an independent repo for the ros2 versions. See [gz_terramechanics](https://github.com/unitsSpaceLab/gz-terramechanics/tree/gz_jetty).
 
 ## TO DO
 The following plugins must be update to ROS2:
-* terramechanic plugin
 * terrain ml plugin

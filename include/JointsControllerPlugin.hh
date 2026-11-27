@@ -3,6 +3,9 @@
 #include <gz/sim/System.hh>
 #include <gz/plugin/Register.hh>
 #include <gz/sim/Model.hh>
+#include <gz/sim/components/JointPosition.hh>
+#include <gz/sim/components/JointVelocity.hh>
+#include <gz/sim/components/JointVelocityCmd.hh>
 
 #include <gz/transport/Node.hh>
 #include <gz/msgs/actuators.pb.h>
@@ -13,7 +16,8 @@
 #include <mutex>
 
 #include <gz/math/PID.hh>
-#include <ament_index_cpp/get_package_share_directory.hpp>
+#include <ament_index_cpp/get_package_share_path.hpp>
+
 
 namespace my_namespace
 {

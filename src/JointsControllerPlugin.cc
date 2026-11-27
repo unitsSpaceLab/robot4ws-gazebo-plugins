@@ -1,13 +1,5 @@
 #include "JointsControllerPlugin.hh"
 
-#include <gz/sim/components/JointPosition.hh>
-#include <gz/sim/components/JointVelocity.hh>
-#include <gz/sim/components/JointVelocityCmd.hh>
-
-#include <gz/transport/Node.hh>
-#include <gz/msgs/actuators.pb.h>
-
-#include <yaml-cpp/yaml.h>
 
 using namespace my_namespace;
 
@@ -20,7 +12,8 @@ void JointsControllerPlugin::Configure(const gz::sim::Entity &entity,
 
   gz_topic_ = sdf->Get<std::string>("topic", "/cmd_vel_motors").first;
   std::string config_file = sdf->Get<std::string>("config_path", 
-    ament_index_cpp::get_package_share_directory("robot4ws_gazebo_plugins")+"/config/joints_control_config.yaml").first;
+    (ament_index_cpp::get_package_share_path("robot4ws_gazebo_plugins") / "/config/joints_control_config.yaml").string()
+  ).first;
 
   LoadConfig(config_file, ecm);
 
